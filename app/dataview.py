@@ -5,6 +5,11 @@ import threading
 import pandas as pd
 import numpy as np
 
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
+import matplotlib
+matplotlib.use('TkAgg')
+
 from file_reader import read_file, get_supported_formats
 from stats import (
     stats_columns, advanced_stats, correlation_stats,
@@ -18,8 +23,7 @@ from group_stats import (
     group_by_stats, pivot_table_stats, format_group_stats_for_display
 )
 from plotdata import (
-    regression_plot, scatter_plot, line_plot, histogram_plot, box_plot,
-    correlation_heatmap, get_available_themes, get_available_line_styles,
+    PLOT_CREATORS, get_available_themes, get_available_line_styles,
     get_available_marker_styles, get_available_font_styles
 )
 
@@ -33,6 +37,10 @@ class DataAnalysisApp:
         self.current_file = None
         self.df = None
         self.cleaned_df = None
+        
+        self.current_figure = None
+        self.current_canvas = None
+        self.current_toolbar = None
         
         self.create_menu()
         self.create_main_layout()
@@ -390,7 +398,15 @@ class DataAnalysisApp:
         plot_frame = ttk.Frame(tab)
         plot_frame.pack(fill=tk.X, pady=(10, 0))
         
-        ttk.Button(plot_frame, text="绘制图表", command=self.plot_chart).pack(side=tk.LEFT)
+        ttk.Button(plot_frame, text="绘制图表", command=self.plot_chart).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Button(plot_frame, text="保存图表", command=self.save_chart).pack(side=tk.LEFT)
+        
+        self.chart_display_frame = ttk.LabelFrame(tab, text="图表显示区域", padding="10")
+        self.chart_display_frame.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
+        
+        self.chart_placeholder = ttk.Label(self.chart_display_frame, text="请点击\"绘制图表\"按钮生成图表", 
+                                            font=("Microsoft YaHei", 12), foreground="gray")
+        self.chart_placeholder.pack(expand=True)
         
     def create_status_bar(self):
         self.status_var = tk.StringVar(value="就绪")
@@ -862,51 +878,113 @@ class DataAnalysisApp:
             self.status_var.set(f"正在绘制 {chart_type}...")
             self.root.update()
             
+            plot_creator = PLOT_CREATORS.get(chart_type)
+            if plot_creator is None:
+                messagebox.showerror("错误", f"未知的图表类型: {chart_type}")
+                return
+            
+            df_to_use = self.cleaned_df if self.cleaned_df is not None else self.df
+            
             if chart_type == 'regression':
-                regression_plot(
-                    self.current_file, x_col, y_col,
+                fig = plot_creator(
+                    df_to_use, x_col, y_col,
                     theme=theme, show_grid=show_grid,
                     line_style=line_style, marker_style=marker_style,
                     font_style=font_style, show_regression=show_regression,
                     title=title
                 )
             elif chart_type == 'scatter':
-                scatter_plot(
-                    self.current_file, x_col, y_col,
+                fig = plot_creator(
+                    df_to_use, x_col, y_col,
                     theme=theme, show_grid=show_grid,
                     marker_style=marker_style, font_style=font_style,
                     title=title
                 )
             elif chart_type == 'line':
-                line_plot(
-                    self.current_file, x_col, y_col,
+                fig = plot_creator(
+                    df_to_use, x_col, y_col,
                     theme=theme, show_grid=show_grid,
                     line_style=line_style, font_style=font_style,
                     title=title
                 )
             elif chart_type == 'histogram':
-                histogram_plot(
-                    self.current_file, x_col,
+                fig = plot_creator(
+                    df_to_use, x_col,
                     theme=theme, show_grid=show_grid,
                     font_style=font_style, title=title
                 )
             elif chart_type == 'box':
-                box_plot(
-                    self.current_file, x_col,
+                fig = plot_creator(
+                    df_to_use, x_col,
                     theme=theme, show_grid=show_grid,
                     font_style=font_style, title=title
                 )
             elif chart_type == 'heatmap':
-                correlation_heatmap(
-                    self.current_file, theme=theme,
+                fig = plot_creator(
+                    df_to_use, theme=theme,
                     font_style=font_style, title=title
                 )
-                
+            
+            self._display_chart(fig)
             self.status_var.set("图表绘制完成")
             
         except Exception as e:
             messagebox.showerror("错误", f"绘制图表失败: {str(e)}")
+            import traceback
+            traceback.print_exc()
             self.status_var.set("图表绘制失败")
+    
+    def _display_chart(self, fig):
+        """将图表嵌入到Tkinter窗口中"""
+        if self.current_canvas is not None:
+            self.current_canvas.get_tk_widget().pack_forget()
+            self.current_canvas = None
+        
+        if self.current_toolbar is not None:
+            self.current_toolbar.pack_forget()
+            self.current_toolbar = None
+        
+        try:
+            self.chart_placeholder.pack_forget()
+        except:
+            pass
+        
+        self.current_figure = fig
+        
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_display_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+        
+        self.current_toolbar = NavigationToolbar2Tk(self.current_canvas, self.chart_display_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side=tk.BOTTOM, fill=tk.X)
+    
+    def save_chart(self):
+        """保存当前图表"""
+        if self.current_figure is None:
+            messagebox.showwarning("警告", "没有可保存的图表")
+            return
+        
+        filetypes = [
+            ("PNG图片", "*.png"),
+            ("JPEG图片", "*.jpg"),
+            ("PDF文件", "*.pdf"),
+            ("SVG文件", "*.svg"),
+            ("所有文件", "*.*")
+        ]
+        
+        filename = filedialog.asksaveasfilename(
+            title="保存图表",
+            filetypes=filetypes,
+            defaultextension=".png"
+        )
+        
+        if filename:
+            try:
+                self.current_figure.savefig(filename, dpi=300, bbox_inches='tight')
+                messagebox.showinfo("成功", f"图表已保存到: {filename}")
+            except Exception as e:
+                messagebox.showerror("错误", f"保存图表失败: {str(e)}")
             
     def show_about(self):
         about_text = """数据分析可视化系统 v2.0

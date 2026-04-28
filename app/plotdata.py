@@ -2,7 +2,39 @@ import pandas as pd
 import numpy as np
 from matplotlib import pyplot as plt
 import matplotlib
-import seaborn as sns
+import platform
+import os
+
+matplotlib.rcParams['axes.unicode_minus'] = False
+
+system_name = platform.system()
+if system_name == 'Windows':
+    font_names = ['Microsoft YaHei', 'SimHei', 'SimSun', 'KaiTi', 'FangSong']
+    for font_name in font_names:
+        try:
+            matplotlib.rcParams['font.sans-serif'] = [font_name] + matplotlib.rcParams['font.sans-serif']
+            break
+        except:
+            continue
+elif system_name == 'Darwin':
+    try:
+        matplotlib.rcParams['font.sans-serif'] = ['Arial Unicode MS', 'PingFang SC'] + matplotlib.rcParams['font.sans-serif']
+    except:
+        pass
+else:
+    try:
+        matplotlib.rcParams['font.sans-serif'] = ['WenQuanYi Micro Hei', 'Noto Sans CJK SC'] + matplotlib.rcParams['font.sans-serif']
+    except:
+        pass
+
+matplotlib.rcParams['font.family'] = 'sans-serif'
+
+try:
+    import seaborn as sns
+    SEABORN_AVAILABLE = True
+except ImportError:
+    SEABORN_AVAILABLE = False
+
 from file_reader import read_file
 
 COLOR_THEMES = {
@@ -138,15 +170,15 @@ def apply_style_config(fig, ax, theme='default', show_grid=True, grid_style='--'
     
     return theme_colors
 
-def regression_plot(filename, xlabel, ylabel, theme='default', show_grid=True, 
-                    grid_style='--', font_style='default', line_style='solid',
-                    marker_style='circle', show_regression=True, title=None,
-                    figsize=(12, 6)):
+def create_regression_plot(df, xlabel, ylabel, theme='default', show_grid=True, 
+                           grid_style='--', font_style='default', line_style='solid',
+                           marker_style='circle', show_regression=True, title=None,
+                           figsize=(10, 6)):
     """
-    绘制回归图，支持样式自定义
+    创建回归图，返回Figure对象供Tkinter嵌入
     
     参数:
-        filename: 文件路径
+        df: pandas DataFrame
         xlabel: X轴列名
         ylabel: Y轴列名
         theme: 颜色主题
@@ -158,9 +190,10 @@ def regression_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
         show_regression: 是否显示回归线
         title: 图表标题
         figsize: 图表尺寸
-    """
-    df = read_file(filename)
     
+    返回:
+        matplotlib Figure对象
+    """
     theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
     
     fig, ax = plt.subplots(figsize=figsize)
@@ -180,11 +213,19 @@ def regression_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
                marker=marker, alpha=0.7, label='数据点')
     
     if show_regression:
-        sns.regplot(x=xlabel, y=ylabel, data=df, ax=ax, scatter=False,
-                    line_kws={'linestyle': LINE_STYLES.get(line_style, '-'),
-                              'color': theme_colors['regression_color'],
-                              'linewidth': 2},
-                    ci=95)
+        z = np.polyfit(xdata, ydata, 1)
+        p = np.poly1d(z)
+        
+        x_sorted = np.sort(xdata)
+        ax.plot(x_sorted, p(x_sorted), 
+                linestyle=LINE_STYLES.get(line_style, '-'),
+                color=theme_colors['regression_color'],
+                linewidth=2, label='回归线')
+        
+        corr = np.corrcoef(xdata, ydata)[0, 1]
+        ax.text(0.05, 0.95, f'R = {corr:.4f}', transform=ax.transAxes,
+                bbox=dict(facecolor='white', alpha=0.8),
+                verticalalignment='top')
     
     ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11)
     ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11)
@@ -192,39 +233,57 @@ def regression_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
     if title:
         ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     else:
-        ax.set_title(f'{xlabel} vs {ylabel} 回归分析', 
+        ax.set_title(f'{xlabel} 与 {ylabel} 回归分析', 
                     color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
     ax.legend()
+    plt.tight_layout()
+    
+    return fig
+
+def create_scatter_plot(df, xlabel, ylabel, theme='default', show_grid=True,
+                        grid_style='--', font_style='default', marker_style='circle',
+                        title=None, figsize=(10, 6)):
+    """
+    创建散点图，返回Figure对象
+    """
+    theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
+    
+    fig, ax = plt.subplots(figsize=figsize)
+    
+    apply_style_config(fig, ax, theme=theme, show_grid=show_grid,
+                       grid_style=grid_style, font_style=font_style)
+    
+    xdata = df[xlabel].dropna()
+    ydata = df[ylabel].dropna()
+    
+    common_index = xdata.index.intersection(ydata.index)
+    xdata = xdata.loc[common_index]
+    ydata = ydata.loc[common_index]
+    
+    marker = MARKER_STYLES.get(marker_style, 'o')
+    ax.scatter(xdata, ydata, color=theme_colors['scatter_color'], 
+               marker=marker, alpha=0.7)
+    
+    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11)
+    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11)
+    
+    if title:
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+    else:
+        ax.set_title(f'{xlabel} 与 {ylabel} 散点图', 
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
     plt.tight_layout()
-    plt.show()
     
-    return fig, ax
+    return fig
 
-def scatter_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
-                 grid_style='--', font_style='default', marker_style='circle',
-                 title=None, figsize=(12, 6)):
+def create_line_plot(df, xlabel, ylabel, theme='default', show_grid=True,
+                     grid_style='--', font_style='default', line_style='solid',
+                     title=None, figsize=(10, 6), sort_by_x=True):
     """
-    绘制散点图
+    创建折线图，返回Figure对象
     """
-    return regression_plot(filename, xlabel, ylabel, theme=theme, show_grid=show_grid,
-                           grid_style=grid_style, font_style=font_style,
-                           marker_style=marker_style, show_regression=False,
-                           title=title if title else f'{xlabel} vs {ylabel} 散点图',
-                           figsize=figsize)
-
-def line_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
-              grid_style='--', font_style='default', line_style='solid',
-              title=None, figsize=(12, 6), sort_by_x=True):
-    """
-    绘制折线图
-    
-    参数:
-        sort_by_x: 是否按X轴排序
-    """
-    df = read_file(filename)
-    
     theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
     
     fig, ax = plt.subplots(figsize=figsize)
@@ -258,18 +317,15 @@ def line_plot(filename, xlabel, ylabel, theme='default', show_grid=True,
                     color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
     plt.tight_layout()
-    plt.show()
     
-    return fig, ax
+    return fig
 
-def histogram_plot(filename, column_label, theme='default', show_grid=True,
-                   grid_style='--', font_style='default', bins='auto',
-                   title=None, figsize=(12, 6)):
+def create_histogram_plot(df, column_label, theme='default', show_grid=True,
+                          grid_style='--', font_style='default', bins='auto',
+                          title=None, figsize=(10, 6)):
     """
-    绘制直方图
+    创建直方图，返回Figure对象
     """
-    df = read_file(filename)
-    
     theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
     
     fig, ax = plt.subplots(figsize=figsize)
@@ -279,8 +335,8 @@ def histogram_plot(filename, column_label, theme='default', show_grid=True,
     
     data = df[column_label].dropna()
     
-    ax.hist(data, bins=bins, color=theme_colors['scatter_color'], 
-            alpha=0.7, edgecolor=theme_colors['axes_edgecolor'])
+    n, bins, patches = ax.hist(data, bins=bins, color=theme_colors['scatter_color'], 
+                                alpha=0.7, edgecolor=theme_colors['axes_edgecolor'])
     
     ax.set_xlabel(column_label, color=theme_colors['text_color'], fontsize=11)
     ax.set_ylabel('频数', color=theme_colors['text_color'], fontsize=11)
@@ -292,17 +348,14 @@ def histogram_plot(filename, column_label, theme='default', show_grid=True,
                     color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
     plt.tight_layout()
-    plt.show()
     
-    return fig, ax
+    return fig
 
-def box_plot(filename, column_label, theme='default', show_grid=True,
-             grid_style='--', font_style='default', title=None, figsize=(12, 6)):
+def create_box_plot(df, column_label, theme='default', show_grid=True,
+                    grid_style='--', font_style='default', title=None, figsize=(10, 6)):
     """
-    绘制箱线图
+    创建箱线图，返回Figure对象
     """
-    df = read_file(filename)
-    
     theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
     
     fig, ax = plt.subplots(figsize=figsize)
@@ -330,18 +383,29 @@ def box_plot(filename, column_label, theme='default', show_grid=True,
         ax.set_title(f'{column_label} 箱线图', 
                     color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
+    stats_text = f'样本数: {len(data)}\n'
+    stats_text += f'中位数: {np.median(data):.4f}\n'
+    stats_text += f'均值: {np.mean(data):.4f}\n'
+    
+    q1 = np.percentile(data, 25)
+    q3 = np.percentile(data, 75)
+    iqr = q3 - q1
+    stats_text += f'Q1: {q1:.4f}, Q3: {q3:.4f}\n'
+    stats_text += f'IQR: {iqr:.4f}'
+    
+    ax.text(1.15, 0.5, stats_text, transform=ax.transAxes,
+            bbox=dict(facecolor='white', alpha=0.8),
+            verticalalignment='center', fontsize=9)
+    
     plt.tight_layout()
-    plt.show()
     
-    return fig, ax
+    return fig
 
-def correlation_heatmap(filename, theme='default', show_grid=False,
-                        font_style='default', title=None, figsize=(10, 8)):
+def create_correlation_heatmap(df, theme='default', show_grid=False,
+                                font_style='default', title=None, figsize=(10, 8)):
     """
-    绘制相关性热力图
+    创建相关性热力图，返回Figure对象
     """
-    df = read_file(filename)
-    
     theme_colors = COLOR_THEMES.get(theme, COLOR_THEMES['default'])
     
     numeric_df = df.select_dtypes(include=[np.number])
@@ -349,9 +413,24 @@ def correlation_heatmap(filename, theme='default', show_grid=False,
     
     fig, ax = plt.subplots(figsize=figsize)
     
-    sns.heatmap(corr_matrix, annot=True, cmap=theme_colors['palette'],
-                center=0, square=True, linewidths=0.5,
-                cbar_kws={'shrink': 0.8}, ax=ax)
+    if SEABORN_AVAILABLE:
+        sns.heatmap(corr_matrix, annot=True, cmap=theme_colors['palette'],
+                    center=0, square=True, linewidths=0.5,
+                    cbar_kws={'shrink': 0.8}, ax=ax,
+                    annot_kws={'size': 10})
+    else:
+        im = ax.imshow(corr_matrix, cmap='coolwarm', vmin=-1, vmax=1)
+        plt.colorbar(im, ax=ax, shrink=0.8)
+        
+        ax.set_xticks(np.arange(len(corr_matrix.columns)))
+        ax.set_yticks(np.arange(len(corr_matrix.columns)))
+        ax.set_xticklabels(corr_matrix.columns)
+        ax.set_yticklabels(corr_matrix.columns)
+        
+        for i in range(len(corr_matrix.columns)):
+            for j in range(len(corr_matrix.columns)):
+                ax.text(j, i, f'{corr_matrix.iloc[i, j]:.2f}',
+                       ha='center', va='center', color='white', fontsize=10)
     
     ax.set_facecolor(theme_colors['axes_facecolor'])
     fig.set_facecolor(theme_colors['figure_facecolor'])
@@ -363,9 +442,8 @@ def correlation_heatmap(filename, theme='default', show_grid=False,
                     color=theme_colors['text_color'], fontsize=14, fontweight='bold')
     
     plt.tight_layout()
-    plt.show()
     
-    return fig, ax
+    return fig
 
 def get_available_themes():
     """返回可用的颜色主题列表"""
@@ -383,5 +461,14 @@ def get_available_font_styles():
     """返回可用的字体样式列表"""
     return list(FONT_STYLES.keys())
 
+PLOT_CREATORS = {
+    'regression': create_regression_plot,
+    'scatter': create_scatter_plot,
+    'line': create_line_plot,
+    'histogram': create_histogram_plot,
+    'box': create_box_plot,
+    'heatmap': create_correlation_heatmap
+}
+
 if __name__ == '__main__':
-    regression_plot('tempRainYearly.csv', 'Temp', 'Rain', theme='professional')
+    print("plotdata.py 已更新，支持中文字体和返回Figure对象")
