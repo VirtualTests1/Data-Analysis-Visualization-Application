@@ -47,7 +47,8 @@ COLOR_THEMES = {
         'line_color': '#1f77b4',
         'scatter_color': '#ff7f0e',
         'regression_color': '#d62728',
-        'palette': 'deep'
+        'palette': 'coolwarm',
+        'cmap': 'coolwarm'
     },
     'dark': {
         'figure_facecolor': '#1a1a2e',
@@ -58,7 +59,8 @@ COLOR_THEMES = {
         'line_color': '#e94560',
         'scatter_color': '#533483',
         'regression_color': '#e94560',
-        'palette': 'magma'
+        'palette': 'magma',
+        'cmap': 'magma'
     },
     'light_blue': {
         'figure_facecolor': '#f0f8ff',
@@ -69,7 +71,8 @@ COLOR_THEMES = {
         'line_color': '#4682b4',
         'scatter_color': '#87ceeb',
         'regression_color': '#4169e1',
-        'palette': 'Blues'
+        'palette': 'Blues',
+        'cmap': 'Blues'
     },
     'green': {
         'figure_facecolor': '#f0fff0',
@@ -80,7 +83,8 @@ COLOR_THEMES = {
         'line_color': '#228b22',
         'scatter_color': '#98fb98',
         'regression_color': '#32cd32',
-        'palette': 'Greens'
+        'palette': 'Greens',
+        'cmap': 'Greens'
     },
     'warm': {
         'figure_facecolor': '#fffaf0',
@@ -91,7 +95,8 @@ COLOR_THEMES = {
         'line_color': '#d2691e',
         'scatter_color': '#ffa07a',
         'regression_color': '#ff6347',
-        'palette': 'YlOrRd'
+        'palette': 'YlOrRd',
+        'cmap': 'YlOrRd'
     },
     'professional': {
         'figure_facecolor': '#f8f9fa',
@@ -102,7 +107,8 @@ COLOR_THEMES = {
         'line_color': '#007bff',
         'scatter_color': '#6c757d',
         'regression_color': '#28a745',
-        'palette': 'Set2'
+        'palette': 'viridis',
+        'cmap': 'viridis'
     }
 }
 
@@ -227,16 +233,16 @@ def create_regression_plot(df, xlabel, ylabel, theme='default', show_grid=True,
                 bbox=dict(facecolor='white', alpha=0.8),
                 verticalalignment='top')
     
-    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11)
-    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11)
+    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
+    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     else:
         ax.set_title(f'{xlabel} 与 {ylabel} 回归分析', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     
-    ax.legend()
+    ax.legend(loc='best', framealpha=0.8)
     plt.tight_layout()
     
     return fig
@@ -265,14 +271,14 @@ def create_scatter_plot(df, xlabel, ylabel, theme='default', show_grid=True,
     ax.scatter(xdata, ydata, color=theme_colors['scatter_color'], 
                marker=marker, alpha=0.7)
     
-    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11)
-    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11)
+    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
+    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     else:
         ax.set_title(f'{xlabel} 与 {ylabel} 散点图', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     
     plt.tight_layout()
     
@@ -307,14 +313,14 @@ def create_line_plot(df, xlabel, ylabel, theme='default', show_grid=True,
             color=theme_colors['line_color'], linewidth=2, marker='o',
             markerfacecolor=theme_colors['scatter_color'])
     
-    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11)
-    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11)
+    ax.set_xlabel(xlabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
+    ax.set_ylabel(ylabel, color=theme_colors['text_color'], fontsize=11, labelpad=10)
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     else:
         ax.set_title(f'{xlabel} 趋势图', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     
     plt.tight_layout()
     
@@ -338,21 +344,21 @@ def create_histogram_plot(df, column_label, theme='default', show_grid=True,
     n, bins, patches = ax.hist(data, bins=bins, color=theme_colors['scatter_color'], 
                                 alpha=0.7, edgecolor=theme_colors['axes_edgecolor'])
     
-    ax.set_xlabel(column_label, color=theme_colors['text_color'], fontsize=11)
-    ax.set_ylabel('频数', color=theme_colors['text_color'], fontsize=11)
+    ax.set_xlabel(column_label, color=theme_colors['text_color'], fontsize=11, labelpad=10)
+    ax.set_ylabel('频数', color=theme_colors['text_color'], fontsize=11, labelpad=10)
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     else:
         ax.set_title(f'{column_label} 直方图', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     
     plt.tight_layout()
     
     return fig
 
 def create_box_plot(df, column_label, theme='default', show_grid=True,
-                    grid_style='--', font_style='default', title=None, figsize=(10, 6)):
+                    grid_style='--', font_style='default', title=None, figsize=(12, 7)):
     """
     创建箱线图，返回Figure对象
     """
@@ -374,14 +380,14 @@ def create_box_plot(df, column_label, theme='default', show_grid=True,
     for element in ['whiskers', 'caps', 'medians', 'fliers']:
         plt.setp(boxplot[element], color=theme_colors['line_color'])
     
-    ax.set_ylabel(column_label, color=theme_colors['text_color'], fontsize=11)
+    ax.set_ylabel(column_label, color=theme_colors['text_color'], fontsize=11, labelpad=10)
     ax.set_xticklabels([column_label])
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     else:
         ax.set_title(f'{column_label} 箱线图', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=15)
     
     stats_text = f'样本数: {len(data)}\n'
     stats_text += f'中位数: {np.median(data):.4f}\n'
@@ -393,16 +399,18 @@ def create_box_plot(df, column_label, theme='default', show_grid=True,
     stats_text += f'Q1: {q1:.4f}, Q3: {q3:.4f}\n'
     stats_text += f'IQR: {iqr:.4f}'
     
-    ax.text(1.15, 0.5, stats_text, transform=ax.transAxes,
-            bbox=dict(facecolor='white', alpha=0.8),
-            verticalalignment='center', fontsize=9)
+    plt.subplots_adjust(right=0.78)
     
-    plt.tight_layout()
+    ax.text(1.03, 0.5, stats_text, transform=ax.transAxes,
+            bbox=dict(facecolor='white', alpha=0.9, edgecolor=theme_colors['axes_edgecolor'], pad=10),
+            verticalalignment='center', fontsize=10)
+    
+    plt.tight_layout(rect=[0, 0, 0.78, 1])
     
     return fig
 
 def create_correlation_heatmap(df, theme='default', show_grid=False,
-                                font_style='default', title=None, figsize=(10, 8)):
+                                font_style='default', title=None, figsize=None):
     """
     创建相关性热力图，返回Figure对象
     """
@@ -411,16 +419,41 @@ def create_correlation_heatmap(df, theme='default', show_grid=False,
     numeric_df = df.select_dtypes(include=[np.number])
     corr_matrix = numeric_df.corr()
     
+    num_cols = len(corr_matrix.columns)
+    if figsize is None:
+        figsize = (max(8, num_cols + 2), max(6, num_cols + 1))
+    
     fig, ax = plt.subplots(figsize=figsize)
     
+    cmap_name = theme_colors.get('cmap', 'coolwarm')
+    
     if SEABORN_AVAILABLE:
-        sns.heatmap(corr_matrix, annot=True, cmap=theme_colors['palette'],
-                    center=0, square=True, linewidths=0.5,
-                    cbar_kws={'shrink': 0.8}, ax=ax,
-                    annot_kws={'size': 10})
+        try:
+            sns.heatmap(corr_matrix, annot=True, cmap=cmap_name,
+                        center=0, square=True, linewidths=0.5,
+                        cbar_kws={'shrink': 0.8, 'pad': 0.02}, ax=ax,
+                        annot_kws={'size': 10},
+                        fmt='.2f')
+        except Exception as e:
+            print(f"Seaborn heatmap error: {e}, using fallback")
+            im = ax.imshow(corr_matrix, cmap='coolwarm', vmin=-1, vmax=1)
+            plt.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
+            
+            ax.set_xticks(np.arange(len(corr_matrix.columns)))
+            ax.set_yticks(np.arange(len(corr_matrix.columns)))
+            ax.set_xticklabels(corr_matrix.columns)
+            ax.set_yticklabels(corr_matrix.columns)
+            
+            for i in range(len(corr_matrix.columns)):
+                for j in range(len(corr_matrix.columns)):
+                    val = corr_matrix.iloc[i, j]
+                    text_color = 'white' if abs(val) > 0.5 else 'black'
+                    ax.text(j, i, f'{val:.2f}',
+                           ha='center', va='center', color=text_color, fontsize=10)
     else:
-        im = ax.imshow(corr_matrix, cmap='coolwarm', vmin=-1, vmax=1)
-        plt.colorbar(im, ax=ax, shrink=0.8)
+        im = ax.imshow(corr_matrix, cmap=cmap_name if cmap_name != 'coolwarm' else 'coolwarm', 
+                       vmin=-1, vmax=1)
+        plt.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
         
         ax.set_xticks(np.arange(len(corr_matrix.columns)))
         ax.set_yticks(np.arange(len(corr_matrix.columns)))
@@ -429,17 +462,22 @@ def create_correlation_heatmap(df, theme='default', show_grid=False,
         
         for i in range(len(corr_matrix.columns)):
             for j in range(len(corr_matrix.columns)):
-                ax.text(j, i, f'{corr_matrix.iloc[i, j]:.2f}',
-                       ha='center', va='center', color='white', fontsize=10)
+                val = corr_matrix.iloc[i, j]
+                text_color = 'white' if abs(val) > 0.5 else 'black'
+                ax.text(j, i, f'{val:.2f}',
+                       ha='center', va='center', color=text_color, fontsize=10)
     
     ax.set_facecolor(theme_colors['axes_facecolor'])
     fig.set_facecolor(theme_colors['figure_facecolor'])
     
     if title:
-        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+        ax.set_title(title, color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=20)
     else:
         ax.set_title('相关性热力图', 
-                    color=theme_colors['text_color'], fontsize=14, fontweight='bold')
+                    color=theme_colors['text_color'], fontsize=14, fontweight='bold', pad=20)
+    
+    plt.setp(ax.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
+    plt.setp(ax.get_yticklabels(), rotation=0)
     
     plt.tight_layout()
     
